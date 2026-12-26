@@ -2,19 +2,21 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>18+ 3D Blackjack</title>
+<title>18+ Realistic 3D Blackjack</title>
 <style>
-body { margin: 0; background: #0a0a12; color: #fff; font-family: system-ui, sans-serif; overflow: hidden; }
-#ui { position: absolute; top: 20px; left: 20px; background: rgba(0,0,0,0.7); padding: 15px; border-radius: 10px; max-width: 320px; }
-button { margin: 5px; padding: 8px 14px; font-size: 16px; cursor: pointer; }
-#agegate { position: fixed; inset: 0; background: #000; display: flex; align-items: center; justify-content: center; flex-direction: column; z-index: 100; }
-#agegate button { font-size: 20px; padding: 12px 30px; }
+body { margin: 0; background: #050508; color: #fff; font-family: system-ui, sans-serif; overflow: hidden; }
+#ui { position: absolute; top: 16px; left: 16px; background: rgba(0,0,0,0.75); padding: 16px; border-radius: 12px; max-width: 340px; backdrop-filter: blur(8px); }
+button { margin: 4px; padding: 8px 14px; font-size: 15px; cursor: pointer; border-radius: 6px; border: none; background: #c9a227; color: #000; font-weight: 600; }
+button:hover { background: #e0b84a; }
+#agegate { position: fixed; inset: 0; background: #000; display: flex; align-items: center; justify-content: center; flex-direction: column; z-index: 100; text-align: center; }
+#agegate button { font-size: 20px; padding: 14px 36px; }
 canvas { display: block; }
 </style>
 <script type="importmap">
 {
   "imports": {
-    "three": "https://unpkg.com/three@0.160.0/build/three.module.js"
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
   }
 }
 </script>
@@ -22,11 +24,11 @@ canvas { display: block; }
 <body>
 <div id="agegate">
   <h1>18+ Adult Content</h1>
-  <p>This is a fictional adult-themed blackjack game.</p>
-  <button onclick="document.getElementById('agegate').style.display='none'">I am 18 or older</button>
+  <p>Fictional adult-themed blackjack. Confirm you are 18 or older.</p>
+  <button onclick="document.getElementById('agegate').style.display='none'">Enter</button>
 </div>
 <div id="ui">
-  <h2>Blackjack 3D</h2>
+  <h2 style="margin:0 0 8px">Blackjack</h2>
   <div>Chips: <span id="chips">1000</span></div>
   <div>Bet: <span id="bet">50</span></div>
   <button onclick="changeBet(50)">+50</button>
@@ -34,102 +36,142 @@ canvas { display: block; }
   <button onclick="deal()">Deal</button>
   <button onclick="hit()">Hit</button>
   <button onclick="stand()">Stand</button>
-  <div id="status">Place bet and Deal</div>
-  <div>Dealer clothing layers left: <span id="layers">4</span></div>
+  <div id="status" style="margin-top:10px">Place bet and Deal</div>
+  <div style="margin-top:8px; font-size:13px; opacity:0.8">Clothing layers: <span id="layers">4</span> (win to remove)</div>
 </div>
 <script type="module">
 import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x0a0a12);
-const camera = new THREE.PerspectiveCamera(60, innerWidth/innerHeight, 0.1, 100);
-camera.position.set(0, 4, 6);
-camera.lookAt(0, 1, 0);
+scene.fog = new THREE.Fog(0x0a0a12, 8, 18);
+
+const camera = new THREE.PerspectiveCamera(50, innerWidth/innerHeight, 0.1, 50);
+camera.position.set(0, 3.2, 5.5);
 
 const renderer = new THREE.WebGLRenderer({antialias: true});
 renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
 document.body.appendChild(renderer.domElement);
 
-const light = new THREE.DirectionalLight(0xffffff, 1);
-light.position.set(5, 10, 5);
-scene.add(light);
-scene.add(new THREE.AmbientLight(0x404040));
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 1.2, 0);
+controls.enableDamping = true;
+controls.maxPolarAngle = Math.PI / 2.1;
 
-// Table
-const table = new THREE.Mesh(
-  new THREE.BoxGeometry(6, 0.1, 4),
-  new THREE.MeshStandardMaterial({color: 0x1a5c2e})
-);
+scene.add(new THREE.AmbientLight(0x404060, 0.6));
+const key = new THREE.DirectionalLight(0xfff5e0, 1.4);
+key.position.set(4, 8, 4);
+key.castShadow = true;
+scene.add(key);
+const fill = new THREE.DirectionalLight(0x88aaff, 0.4);
+fill.position.set(-4, 3, 2);
+scene.add(fill);
+
+const table = new THREE.Mesh(new THREE.BoxGeometry(7, 0.15, 4.2), new THREE.MeshStandardMaterial({ color: 0x0d4a2a, roughness: 0.85 }));
+table.receiveShadow = true;
 scene.add(table);
+const rim = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.2, 4.4), new THREE.MeshStandardMaterial({ color: 0x3a2a1a, roughness: 0.6 }));
+rim.position.y = -0.05;
+scene.add(rim);
 
-// Placeholder dealer (simple geometric)
 const dealerGroup = new THREE.Group();
-const body = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.35, 1.2, 16), new THREE.MeshStandardMaterial({color: 0xffdbac}));
-body.position.y = 1.2;
-dealerGroup.add(body);
-
-const head = new THREE.Mesh(new THREE.SphereGeometry(0.25, 16, 16), new THREE.MeshStandardMaterial({color: 0xffdbac}));
-head.position.y = 2.0;
+const skinMat = new THREE.MeshStandardMaterial({ color: 0xf5d0b5, roughness: 0.6 });
+const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.28, 0.7, 8, 16), skinMat);
+torso.position.y = 1.35;
+dealerGroup.add(torso);
+const head = new THREE.Mesh(new THREE.SphereGeometry(0.22, 32, 32), skinMat);
+head.position.y = 1.95;
 dealerGroup.add(head);
+const hair = new THREE.Mesh(new THREE.SphereGeometry(0.23, 24, 24), new THREE.MeshStandardMaterial({ color: 0x1a0f0a }));
+hair.position.y = 2.02;
+hair.scale.y = 1.1;
+dealerGroup.add(hair);
 
-// Clothing layers (outer to inner)
 const clothingLayers = [];
-const colors = [0x222266, 0x4444aa, 0x8888cc, 0xffcccc];
+const layerColors = [0x0d0d20, 0x1a1a40, 0x2a2a60, 0x4a2040];
 for (let i = 0; i < 4; i++) {
-  const layer = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.32 + i*0.02, 0.36 + i*0.02, 1.1, 16),
-    new THREE.MeshStandardMaterial({color: colors[i]})
-  );
-  layer.position.y = 1.2;
+  const layer = new THREE.Mesh(new THREE.CapsuleGeometry(0.30 + i * 0.015, 0.65, 6, 12), new THREE.MeshStandardMaterial({ color: layerColors[i], roughness: 0.5 }));
+  layer.position.y = 1.32;
   dealerGroup.add(layer);
   clothingLayers.push(layer);
 }
-dealerGroup.position.set(0, 0, -1.2);
+dealerGroup.position.set(0, 0, -1.4);
 scene.add(dealerGroup);
 
-// Cards container
 const playerCards = new THREE.Group();
-playerCards.position.set(-1.2, 0.1, 0.8);
+playerCards.position.set(-1.4, 0.12, 0.9);
 scene.add(playerCards);
 const dealerCards = new THREE.Group();
-dealerCards.position.set(1.2, 0.1, -0.5);
+dealerCards.position.set(1.4, 0.12, -0.4);
 scene.add(dealerCards);
 
-let deck = [];
-let playerHand = [];
-let dealerHand = [];
-let chips = 1000;
-let bet = 50;
-let clothingLeft = 4;
-let gameState = 'betting';
+function createCardTexture(rank, suit) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 384;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, 256, 384);
+  ctx.strokeStyle = '#ccc';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(8, 8, 240, 368);
+  const isRed = suit === '♥' || suit === '♦';
+  ctx.fillStyle = isRed ? '#c00' : '#111';
+  ctx.font = 'bold 48px system-ui';
+  ctx.textAlign = 'left';
+  ctx.fillText(rank, 20, 55);
+  ctx.font = '36px system-ui';
+  ctx.fillText(suit, 20, 100);
+  ctx.font = 'bold 72px system-ui';
+  ctx.textAlign = 'center';
+  ctx.fillText(suit, 128, 220);
+  ctx.save();
+  ctx.translate(236, 360);
+  ctx.rotate(Math.PI);
+  ctx.font = 'bold 48px system-ui';
+  ctx.textAlign = 'left';
+  ctx.fillText(rank, 0, 0);
+  ctx.restore();
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function makeCardMesh(card, x) {
+  const geo = new THREE.BoxGeometry(0.55, 0.015, 0.82);
+  const front = new THREE.MeshStandardMaterial({ map: createCardTexture(card.rank, card.suit), roughness: 0.4 });
+  const back = new THREE.MeshStandardMaterial({ color: 0x1a237e, roughness: 0.5 });
+  const side = new THREE.MeshStandardMaterial({ color: 0xeeeeee });
+  const mesh = new THREE.Mesh(geo, [side, side, side, side, front, back]);
+  mesh.position.x = x;
+  mesh.castShadow = true;
+  return mesh;
+}
+
+let deck = [], playerHand = [], dealerHand = [];
+let chips = 1000, bet = 50, clothingLeft = 4, gameState = 'betting';
 
 function createDeck() {
   const suits = ['♠','♥','♦','♣'];
   const ranks = ['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
   deck = [];
-  for (let s of suits) for (let r of ranks) deck.push({rank: r, suit: s});
+  for (const s of suits) for (const r of ranks) deck.push({rank: r, suit: s});
   deck.sort(() => Math.random() - 0.5);
 }
 
-function cardValue(card) {
-  if (['J','Q','K'].includes(card.rank)) return 10;
-  if (card.rank === 'A') return 11;
-  return parseInt(card.rank);
+function cardValue(c) {
+  if (['J','Q','K'].includes(c.rank)) return 10;
+  if (c.rank === 'A') return 11;
+  return +c.rank;
 }
-
 function handValue(hand) {
-  let val = hand.reduce((s, c) => s + cardValue(c), 0);
+  let v = hand.reduce((s, c) => s + cardValue(c), 0);
   let aces = hand.filter(c => c.rank === 'A').length;
-  while (val > 21 && aces > 0) { val -= 10; aces--; }
-  return val;
-}
-
-function makeCardMesh(card, x) {
-  const geo = new THREE.BoxGeometry(0.6, 0.01, 0.9);
-  const mat = new THREE.MeshStandardMaterial({color: 0xffffff});
-  const mesh = new THREE.Mesh(geo, mat);
-  mesh.position.x = x;
-  return mesh;
+  while (v > 21 && aces--) v -= 10;
+  return v;
 }
 
 function updateUI() {
@@ -138,13 +180,13 @@ function updateUI() {
   document.getElementById('layers').textContent = clothingLeft;
 }
 
-window.changeBet = function(delta) {
+window.changeBet = d => {
   if (gameState !== 'betting') return;
-  bet = Math.max(50, Math.min(chips, bet + delta));
+  bet = Math.max(50, Math.min(chips, bet + d));
   updateUI();
 };
 
-window.deal = function() {
+window.deal = () => {
   if (gameState !== 'betting' || bet > chips) return;
   chips -= bet;
   createDeck();
@@ -152,33 +194,32 @@ window.deal = function() {
   dealerHand = [deck.pop(), deck.pop()];
   playerCards.clear();
   dealerCards.clear();
-  playerHand.forEach((c, i) => playerCards.add(makeCardMesh(c, i * 0.7)));
-  dealerHand.forEach((c, i) => dealerCards.add(makeCardMesh(c, i * 0.7)));
+  playerHand.forEach((c, i) => playerCards.add(makeCardMesh(c, i * 0.62)));
+  dealerHand.forEach((c, i) => dealerCards.add(makeCardMesh(c, i * 0.62)));
   gameState = 'player';
-  document.getElementById('status').textContent = `Your hand: ${handValue(playerHand)} | Dealer showing ?`;
+  document.getElementById('status').textContent = `Your hand: ${handValue(playerHand)}`;
   updateUI();
   if (handValue(playerHand) === 21) stand();
 };
 
-window.hit = function() {
+window.hit = () => {
   if (gameState !== 'player') return;
   playerHand.push(deck.pop());
-  playerCards.add(makeCardMesh(playerHand.at(-1), (playerHand.length-1) * 0.7));
-  const val = handValue(playerHand);
-  document.getElementById('status').textContent = `Your hand: ${val}`;
-  if (val > 21) endRound('bust');
+  playerCards.add(makeCardMesh(playerHand.at(-1), (playerHand.length - 1) * 0.62));
+  const v = handValue(playerHand);
+  document.getElementById('status').textContent = `Your hand: ${v}`;
+  if (v > 21) endRound('bust');
   updateUI();
 };
 
-window.stand = function() {
+window.stand = () => {
   if (gameState !== 'player') return;
   gameState = 'dealer';
   while (handValue(dealerHand) < 17) {
     dealerHand.push(deck.pop());
-    dealerCards.add(makeCardMesh(dealerHand.at(-1), (dealerHand.length-1) * 0.7));
+    dealerCards.add(makeCardMesh(dealerHand.at(-1), (dealerHand.length - 1) * 0.62));
   }
-  const p = handValue(playerHand);
-  const d = handValue(dealerHand);
+  const p = handValue(playerHand), d = handValue(dealerHand);
   let result = 'push';
   if (d > 21 || p > d) result = 'win';
   else if (p < d) result = 'lose';
@@ -190,7 +231,7 @@ function endRound(result) {
   let msg = '';
   if (result === 'win' || result === 'blackjack') {
     chips += bet * 2;
-    msg = 'You win! Dealer removes a layer.';
+    msg = 'You win! Layer removed.';
     if (clothingLeft > 0) {
       clothingLayers[4 - clothingLeft].visible = false;
       clothingLeft--;
@@ -201,18 +242,18 @@ function endRound(result) {
     chips += bet;
     msg = 'Push.';
   }
-  document.getElementById('status').textContent = msg + ` (P:${handValue(playerHand)} D:${handValue(dealerHand)})`;
+  document.getElementById('status').textContent = `${msg} (You ${handValue(playerHand)} · Dealer ${handValue(dealerHand)})`;
   updateUI();
 }
 
 function animate() {
   requestAnimationFrame(animate);
-  dealerGroup.rotation.y = Math.sin(Date.now() * 0.0005) * 0.1;
+  controls.update();
   renderer.render(scene, camera);
 }
 animate();
 
-window.addEventListener('resize', () => {
+addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight);
